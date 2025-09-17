@@ -1,0 +1,855 @@
+{
+  "name": "[Guilherme] - Automação de campanhas META",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1Ib_g8NWkfvBN5laOphDyCQhinPC1QcDY",
+          "mode": "list",
+          "cachedResultName": "Nativa Auto Post ",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1Ib_g8NWkfvBN5laOphDyCQhinPC1QcDY"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "id": "727fd37a-cd52-4218-ae87-e014dc50cae6",
+      "name": "Google Drive Trigger",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1632,
+        272
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "lWYymIWzMk0D3MIG",
+          "name": "Google Drive - Turbo Partners"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "2775ffea-e309-47a5-aa05-8d4c08b2dd65",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1136,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $json.name }}",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.parents }}",
+            "mode": "id"
+          }
+        },
+        "options": {
+          "fields": [
+            "id",
+            "hasThumbnail",
+            "thumbnailLink"
+          ]
+        }
+      },
+      "id": "b5cc3cbf-c7a1-485d-97a4-884d968942d9",
+      "name": "Verifica Thumb",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -704,
+        208
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "lWYymIWzMk0D3MIG",
+          "name": "Google Drive - Turbo Partners"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "935e9ab5-df8f-49f8-898e-90866384a7d5",
+              "leftValue": "={{ $('Verifica Thumb').item.json.thumbnailLink }}",
+              "rightValue": "lh3.googleusercontent.com",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "59f94c04-321f-445b-aecf-99ce1bfa002c",
+      "name": "thumb existe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [
+        -560,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "f2af0e92-f593-4724-85f3-a588841be255",
+              "leftValue": "={{ $('Google Drive Trigger').item.json.mimeType }}",
+              "rightValue": "video",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "7d512403-f9a9-4886-a280-67f0f9fd94a1",
+      "name": "é video?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [
+        -176,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Verifica Thumb').item.json.thumbnailLink }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "ed9eef30-368a-41ca-9ee7-e6c123973410",
+      "name": "baixa a thumb",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "l7JyohJ1f0mPQTjl",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v23.0/act_{{ $item(\"0\").$node[\"Variaveis\"].json[\"act\"] }}/adimages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "multipart/form-data"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "filename",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "472b7bbf-11d2-4564-826c-d6bb52fc3a7b",
+      "name": "Sobe Thumbnail pelo link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        192,
+        0
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "siH1OnU2cVSDPk80",
+          "name": "facebook alexandre"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const images = $node[\"Sobe Thumbnail pelo link\"].json[\"images\"];\nconst firstImageKey = Object.keys(images)[0]; // Pega a primeira chave, que seria o nome da imagem\nconst hash = images[firstImageKey][\"hash\"];\nreturn [{ json: { hash: hash } }];\n"
+      },
+      "id": "544ba044-66af-44cd-ac66-6715ee736339",
+      "name": "Pega a hash da Thumb",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v23.0/act_{{ $('é video?').item.json.act}}/advideos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "multipart/form-data"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"file_url\": \"{{ $('Google Drive Trigger').item.json.webContentLink }}\"\n} ",
+        "options": {}
+      },
+      "id": "38334ad9-2342-40e9-a63c-d8c084bbba2a",
+      "name": "Sobe Video na Biblioteca da Meta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        624,
+        0
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "siH1OnU2cVSDPk80",
+          "name": "facebook alexandre"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v23.0/act_{{ $('é video?').item.json.act}}/adimages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "multipart/form-data"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "filename",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "99388d8a-0be4-400a-bf18-db1a7ea4f3f6",
+      "name": "Sobe Thumbnail pelo link1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        192,
+        400
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "siH1OnU2cVSDPk80",
+          "name": "facebook alexandre"
+        },
+        "facebookGraphApi": {
+          "id": "OnbjUJ3LQ9Dp2JTE",
+          "name": "Facebook - Alexandre"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const hash = Object.values($node[\"Sobe Thumbnail pelo link1\"].json[\"images\"])[0].hash;\nreturn [{ json: { image_hash: hash } }];\n"
+      },
+      "id": "51845d96-1fa1-4cf6-a329-db2b76f911ed",
+      "name": "Pega a hash da Thumb1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        208
+      ],
+      "id": "1494ca94-cb99-4cbe-bafb-151f4fcd0c02",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "05f9346f-3d07-40d3-80d6-89a061cb3104",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -528,
+        448
+      ],
+      "webhookId": "6a9f6ebb-7398-4668-98b0-8a0f5e272769"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b037a5af-c342-44d1-a434-d306acf5c098",
+              "name": "act",
+              "value": "799623800911600",
+              "type": "string"
+            },
+            {
+              "id": "a4127975-ee55-4629-ad30-285fcd76f054",
+              "name": "id_campanha",
+              "value": "120213655426350178",
+              "type": "string"
+            },
+            {
+              "id": "ed2dadd2-cd39-468a-8f64-b3e92428c754",
+              "name": "page_id",
+              "value": "224501547915474",
+              "type": "string"
+            },
+            {
+              "id": "7a739a1b-fce3-4e4d-b99a-820454e7edbd",
+              "name": "copy_anuncio",
+              "value": "Teste de legenda para o anúncio",
+              "type": "string"
+            },
+            {
+              "id": "b9b16ec9-757f-434d-9d65-8ac8bd4c0b9b",
+              "name": "titulo_anuncio",
+              "value": "[Teste]",
+              "type": "string"
+            },
+            {
+              "id": "43056b7e-e1f7-493e-ac63-451228e4f450",
+              "name": "nome_anuncio",
+              "value": "={{ $('Google Drive Trigger').item.json.name.replaceAll('.png' ,'').replaceAll('.mp4','') }}",
+              "type": "string"
+            },
+            {
+              "id": "1a2c64db-3979-4762-8d74-9003b1b80bd4",
+              "name": "mensagem_wpp",
+              "value": "Olá! Gostaria de mais informações!",
+              "type": "string"
+            },
+            {
+              "id": "18a466a8-1339-4cc3-8e00-08ff300780f4",
+              "name": "adset",
+              "value": "120230527467290178",
+              "type": "string"
+            },
+            {
+              "id": "90adf25f-d21e-4c32-a1ce-da99fde4c609",
+              "name": "link",
+              "value": "https://www.nativaecocosmeticos.com.br",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8221baf5-5b5f-4bd3-8118-74852e05bb1b",
+      "name": "Variaveis",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -368,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Loop Over Items').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        0,
+        400
+      ],
+      "id": "cb416abb-dcbb-4d86-9edf-5753fd8a0820",
+      "name": "baixa a thumb1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "lWYymIWzMk0D3MIG",
+          "name": "Google Drive - Turbo Partners"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v23.0/{{ $json.page_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -464,
+        608
+      ],
+      "id": "a9636d3e-a643-4ef1-bcc8-4196fb56f8b4",
+      "name": "Pega IG ACTOR",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "siH1OnU2cVSDPk80",
+          "name": "facebook alexandre"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v23.0/act_{{ $node[\"Variaveis\"].json[\"act\"] }}/ads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $node['Variaveis'].json['nome_anuncio'] }}\",\n  \"adset_id\": \"{{ $node['Variaveis'].json['adset'] }}\",\n  \"creative\": {\n    \"name\": \"Sample Video Creative\",\n    \"object_story_spec\": {\n      \"page_id\": \"{{ $node['Variaveis'].json['page_id'] }}\",\n      \"video_data\": {\n        \"video_id\": \"{{ $('Sobe Video na Biblioteca da Meta').item.json.id }}\",\n        \"image_hash\": \"{{ $item('0').$node['Pega a hash da Thumb'].json['hash'] }}\",\n        \"message\": \"{{ $node['Variaveis'].json['copy_anuncio'] }}\",\n        \"title\": \"{{ $node['Variaveis'].json['titulo'] }}\",\n        \"call_to_action\": {\n          \"type\": \"WHATSAPP_MESSAGE\",\n          \"value\": {\n            \"link\": \"https://api.whatsapp.com/send\",\n            \"app_destination\": \"WHATSAPP\"\n          }\n        }\n      }\n    },\n    \"degrees_of_freedom_spec\": {\n      \"creative_features_spec\": {\n        \"standard_enhancements\": {\n          \"enroll_status\": \"OPT_IN\"\n        }\n      }\n    }\n  },\n  \"status\": \"ACTIVE\"\n}\n",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "304d3e16-982f-4249-b40c-8be8247974c3",
+      "name": "Cria Ad_video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        832,
+        0
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "siH1OnU2cVSDPk80",
+          "name": "facebook alexandre"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v23.0/act_{{ $('é video?').item.json.act}}/ads",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $node['Variaveis'].json['nome_anuncio'] }}\",\n  \"adset_id\": \"{{ $node['Variaveis'].json['adset'] }}\",\n  \"creative\": {\n    \"name\": \"Sample Image Creative\",\n    \"object_story_spec\": {\n      \"page_id\": \"{{ $node['Variaveis'].json['page_id'] }}\",\n      \"link_data\": {\n        \"link\": \"https://www.nativaecocosmeticos.com.br\",\n        \"name\": \"{{ $node['Variaveis'].json.titulo }}\",\n        \"image_hash\": \"{{ $('Pega a hash da Thumb1').item.json.image_hash }}\",\n        \"message\": \"{{ $node['Variaveis'].json['copy_anuncio'] }}\",\n        \"call_to_action\": {\n          \"type\": \"SHOP_NOW\",\n          \"value\": {\n            \"link\": \"https://www.nativaecocosmeticos.com.br\"\n          }\n        }\n      }\n    },\n    \"call_to_action_type\": \"SHOP_NOW\"\n  },\n  \"status\": \"ACTIVE\"\n}\n",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "fd154c17-e8c2-4a4b-ae59-6b521ea09f74",
+      "name": "Cria Ad_imagem",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        592,
+        400
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "siH1OnU2cVSDPk80",
+          "name": "facebook alexandre"
+        },
+        "facebookGraphApi": {
+          "id": "OnbjUJ3LQ9Dp2JTE",
+          "name": "Facebook - Alexandre"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -928,
+        224
+      ],
+      "id": "ffbb61ea-956f-45b7-9257-e25ba6deb75a",
+      "name": "Wait1",
+      "webhookId": "9ae81824-9e5c-40e8-9f17-a1c46f2451ba",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "path": "2414ce8d-547a-4afb-a1e9-6e30de3ea0cd",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1632,
+        112
+      ],
+      "id": "1611bc9c-0b83-467a-9ce9-e4e2fd7cf7c3",
+      "name": "Webhook",
+      "webhookId": "2414ce8d-547a-4afb-a1e9-6e30de3ea0cd"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1360,
+        208
+      ],
+      "id": "de512986-288d-41c3-8f3a-763f48312fe5",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Thumb": {
+      "main": [
+        [
+          {
+            "node": "thumb existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "thumb existe?": {
+      "main": [
+        [
+          {
+            "node": "Variaveis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "é video?": {
+      "main": [
+        [
+          {
+            "node": "baixa a thumb",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "baixa a thumb1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "baixa a thumb": {
+      "main": [
+        [
+          {
+            "node": "Sobe Thumbnail pelo link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sobe Thumbnail pelo link": {
+      "main": [
+        [
+          {
+            "node": "Pega a hash da Thumb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pega a hash da Thumb": {
+      "main": [
+        [
+          {
+            "node": "Sobe Video na Biblioteca da Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sobe Video na Biblioteca da Meta": {
+      "main": [
+        [
+          {
+            "node": "Cria Ad_video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sobe Thumbnail pelo link1": {
+      "main": [
+        [
+          {
+            "node": "Pega a hash da Thumb1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pega a hash da Thumb1": {
+      "main": [
+        [
+          {
+            "node": "Cria Ad_imagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Verifica Thumb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Variaveis": {
+      "main": [
+        [
+          {
+            "node": "é video?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "baixa a thumb1": {
+      "main": [
+        [
+          {
+            "node": "Sobe Thumbnail pelo link1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cria Ad_video": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cria Ad_imagem": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Verifica Thumb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7209db9b-f403-44b6-b808-6e3d6b73a398",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b9b69428111ea5be6f62ac2694072a0835caf18239f254af1a256480cc36c83"
+  },
+  "id": "BcHEW8JRSiM0BT7N",
+  "tags": []
+}
